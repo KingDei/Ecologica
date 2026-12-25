@@ -9,7 +9,11 @@ def test_app():
         page = browser.new_page(viewport={"width": 360, "height": 780})
         page.goto(Path(__file__).with_name("index.html").resolve().as_uri())
         page.click("#demo")
-        assert page.locator("li").count() == 7
+        assert page.locator("li").count() == 14
+        assert page.is_disabled("#aggregate")
+        assert "7 predicciones" in page.inner_text("#prediction")
+        page.select_option("#windowSize", label="7")
+        assert "frente a" in page.inner_text("#comparison")
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
         page.click("#demo")
         assert page.locator("li").count() == 0
