@@ -1,4 +1,4 @@
-# Ecológica · Comedores
+# Ecológica · Comedores · v0.2.0
 
 ¿Cuánta comida queda en los platos por cada ración servida? Una herramienta en español para comedores escolares y comunitarios que disponen de una balanza y un navegador. Sin cuentas, servidor ni conexión obligatoria.
 
