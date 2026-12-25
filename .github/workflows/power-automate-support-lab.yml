@@ -1,0 +1,20 @@
+name: Power Automate support lab
+on:
+  push:
+    branches: ['portfolio/power-automate-support-lab']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: labs/power-automate-support
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - run: python monitor.py demo

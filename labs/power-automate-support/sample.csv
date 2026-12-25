@@ -1,0 +1,5 @@
+event_id,run_id,status,error_class
+a,run-1,failed,transient
+a,run-1,failed,transient
+b,run-2,failed,permanent
+c,run-1,succeeded,
