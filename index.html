@@ -33,6 +33,14 @@ li button{padding:6px 10px;font-size:14px}
 #notice{background:#ffedbc;border-radius:8px;padding:10px}
 #notice:empty{display:none}
 @media(max-width:650px){body{padding:14px}section:first-of-type{grid-template-columns:1fr}section,form{padding:16px}label,.primary{flex-basis:100%}strong{font-size:22px}}
+.panel{border-left:5px solid #88b98a}
+.panel p{margin:10px 0}
+.panel label{display:block;min-width:0}
+.panel input[type=checkbox]{display:inline;width:auto;min-height:0}
+.panel select{font:inherit;padding:6px;border-radius:8px}
+.panel button:disabled{opacity:.5;cursor:default}
+.bar{min-width:0;overflow-wrap:anywhere}
+#avg{overflow-wrap:anywhere}
 </style>
 <header><strong>◒ Ecológica</strong><button id="demo">Ver ejemplo</button></header>
 <main>
@@ -54,8 +62,28 @@ li button{padding:6px 10px;font-size:14px}
 <button class="primary">Guardar jornada</button>
 </div>
 </form>
+<section class="panel">
+<h2>Comparar jornadas</h2>
+<label>Jornadas por grupo <select id="windowSize"><option>3</option><option>5</option><option>7</option><option>14</option></select></label>
+<p id="comparison" aria-live="polite"></p>
+<small>Se comparan los dos últimos grupos completos de jornadas registradas. Cada ración pesa lo mismo en el promedio.</small>
+</section>
+<section class="panel">
+<h2>Pronóstico de raciones servidas</h2>
+<label>Fecha posterior al último registro<input type="date" id="target"></label>
+<p id="prediction" aria-live="polite"></p>
+<small>Estimación experimental basada en jornadas similares. No conoce cambios de menú, festivos ni demanda sin atender. Confirma la asistencia antes de decidir cuánto preparar.</small>
+</section>
+<section class="panel">
+<h2>Datos abiertos · resumen mensual</h2>
+<p>Vista previa de los meses con al menos 5 jornadas y 50 raciones. Totales redondeados a decenas de raciones y kilos enteros.</p>
+<div id="preview"></div>
+<label><input type="checkbox" id="consent"> Revisé el resumen y autorizo preparar una copia local.</label>
+<button id="aggregate" disabled>Descargar resumen CSV</button>
+<p><small>Sin nombres ni fechas diarias. Los totales podrían identificar un comedor por contexto. Revisa antes de compartir. Nada se envía automáticamente.</small></p>
+</section>
 <section>
-<div class="row"><h2>Historial</h2><button id="csv">Descargar CSV</button></div>
+<div class="row"><h2>Historial</h2><button id="csv">CSV diario privado</button></div>
 <ul id="historyList"></ul>
 </section>
 </main>
@@ -67,16 +95,87 @@ const key = 'ecologica.days.v1';
 const today = new Date();
 today.setMinutes(today.getMinutes()-today.getTimezoneOffset());
 el('day').value = el('day').max = today.toISOString().slice(0,10);
-const sample = [52,48,55,40,45,36,32].map((g,i)=>({
-  date:'2026-01-0'+(i+1), meals:100, grams:g*100
+const sample = [52,48,55,40,45,36,32,51,47,50,37,42,32,28].map((g,i)=>({
+  date:'2026-01-'+String(i+1).padStart(2,'0'), meals:100+i%7*5, grams:g*(100+i%7*5)
 }));
 let rows = [], demo = false, blocked = false;
 const format = n => n.toLocaleString('es-CO',{maximumFractionDigits:3});
 const rate = r => r.grams/r.meals;
 const visible = () => demo ? sample : rows;
 
+function weighted(group){
+  return group.reduce((n,r)=>n+r.grams,0)/group.reduce((n,r)=>n+r.meals,0);
+}
+function compare(data,n){
+  if(data.length<2*n) return 'Faltan '+(2*n-data.length)+' jornadas para comparar.';
+  const before=data.slice(-2*n,-n), after=data.slice(-n);
+  const a=weighted(before), b=weighted(after);
+  const describe=(group,value)=>group[0].date+' a '+group.at(-1).date+' · '+format(value)+' g/ración';
+  const diff=a===0 ? format(b-a)+' g/ración de diferencia' :
+    format(Math.abs((b-a)*100/a))+' % '+(b<a?'menos':b>a?'más':'de cambio');
+  return describe(before,a)+' frente a '+describe(after,b)+'. Resultado: '+diff+'.';
+}
+// Regresión por vecinos más cercanos, con distancia semanal circular.
+function estimate(history,date){
+  const weekday=d=>new Date(d+'T00:00:00Z').getUTCDay();
+  const target=weekday(date);
+  const distance=r=>{
+    const gap=Math.abs(target-weekday(r.date));
+    return Math.min(gap,7-gap);
+  };
+  const neighbors=history.slice(-28).reverse().sort((a,b)=>distance(a)-distance(b)).slice(0,3);
+  return Math.round(neighbors.reduce((n,r)=>n+r.meals,0)/neighbors.length);
+}
+function predict(data,date){
+  if(data.length<7) return 'Necesitas al menos 7 jornadas para estimar.';
+  if(!date || date<=data.at(-1).date) return 'Elige una fecha posterior al historial.';
+  let error=0, baseline=0;
+  const start=Math.max(7,data.length-28);
+  for(let i=start;i<data.length;i++){
+    const actual=data[i];
+    error+=Math.abs(estimate(data.slice(Math.max(0,i-28),i),actual.date)-actual.meals);
+    baseline+=Math.abs(data[i-1].meals-actual.meals);
+  }
+  const n=data.length-start;
+  const useLast=n>=5 && baseline<=error;
+  const value=useLast?data.at(-1).meals:estimate(data,date);
+  return format(value)+' raciones estimadas ('+(useLast?'última jornada':'3 días similares')+'). '+
+    (n<5?'Desde 12 jornadas se compara el error de ambos métodos.':
+    'Error absoluto medio en '+n+' predicciones previas: '+format(error/n)+' raciones con días similares y '+format(baseline/n)+' con la última jornada. Se usa el menor error.');
+}
+function monthly(data){
+  const months=new Map();
+  for(const r of data){
+    const month=r.date.slice(0,7);
+    if(!months.has(month)) months.set(month,{month,count:0,meals:0,grams:0});
+    const m=months.get(month);
+    m.count++; m.meals+=r.meals; m.grams+=r.grams;
+  }
+  return [...months.values()].filter(m=>m.count>=5 && m.meals>=50)
+    .map(m=>[m.month,Math.round(m.meals/10)*10,Math.round(m.grams/1000)]);
+}
+function renderInsights(data){
+  el('comparison').textContent=compare(data,Number(el('windowSize').value)||3);
+  const last=data.at(-1)?.date || el('day').max;
+  const next=new Date(last+'T00:00:00Z');
+  next.setUTCDate(next.getUTCDate()+1);
+  el('target').min=next.toISOString().slice(0,10);
+  el('target').value=el('target').min;
+  el('prediction').textContent=predict(data,el('target').value);
+  const groups=monthly(data);
+  el('preview').textContent=groups.length?'':'Aún no hay meses suficientes.';
+  for(const [month,meals,kg] of groups){
+    const line=document.createElement('p');
+    line.textContent=month+' · '+format(meals)+' raciones · '+format(kg)+' kg';
+    el('preview').append(line);
+  }
+  el('consent').checked=false;
+  el('consent').disabled=demo || !groups.length;
+  el('aggregate').disabled=true;
+}
 function render(){
   const data = visible();
+  renderInsights(data);
   el('demo').textContent = demo ? 'Volver a mis datos' : 'Ver ejemplo';
   el('entry').hidden = demo || blocked;
   el('notice').textContent = demo ? 'Ejemplo con datos ficticios' : blocked ? 'No se pudo leer el almacenamiento local. Prueba en otro navegador.' : '';
@@ -139,12 +238,25 @@ el('entry').onsubmit = event=>{
   }
 };
 el('demo').onclick = ()=>{ demo = !demo; render(); };
+el('windowSize').onchange=()=>{el('comparison').textContent=compare(visible(),Number(el('windowSize').value));};
+el('target').onchange=()=>{el('prediction').textContent=predict(visible(),el('target').value);};
+el('consent').onchange=()=>{el('aggregate').disabled=demo || !el('consent').checked || !monthly(rows).length;};
+el('aggregate').onclick=()=>{
+  const groups=monthly(rows);
+  if(demo || !el('consent').checked || !groups.length) return;
+  download('mes,raciones_aprox,restos_kg_aprox',groups.map(m=>m.join(',')),'ecologica-mensual.csv');
+  el('consent').checked=false;
+  el('aggregate').disabled=true;
+};
 el('csv').onclick = ()=>{
   const lines = visible().map(r=>[r.date,r.meals,r.grams].join(','));
-  const url = URL.createObjectURL(new Blob(['fecha,raciones,restos_g\r\n'+lines.join('\r\n')],{type:'text/csv'}));
+  download('fecha,raciones,restos_g',lines,demo ? 'ejemplo.csv' : 'ecologica.csv');
+};
+function download(header,lines,name){
+  const url = URL.createObjectURL(new Blob([header+'\r\n'+lines.join('\r\n')],{type:'text/csv'}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = demo ? 'ejemplo.csv' : 'ecologica.csv';
+  link.download = name;
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
