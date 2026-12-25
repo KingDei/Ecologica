@@ -39,9 +39,11 @@ li button{padding:6px 10px;font-size:14px}
 .panel input[type=checkbox]{display:inline;width:auto;min-height:0}
 .panel select{font:inherit;padding:6px;border-radius:8px}
 .panel button:disabled{opacity:.5;cursor:default}
-.bar{min-width:0;overflow-wrap:anywhere}
+.bar{font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
 #avg{overflow-wrap:anywhere}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b36316;outline-offset:3px}
 </style>
+
 <header><strong>◒ Ecológica</strong><button id="demo">Ver ejemplo</button></header>
 <main>
 <h1>Desperdicio en el comedor</h1>
@@ -87,7 +89,7 @@ li button{padding:6px 10px;font-size:14px}
 <ul id="historyList"></ul>
 </section>
 </main>
-<footer>Los registros se guardan en este navegador. Descarga el CSV antes de borrar datos o cambiar de equipo. El ejemplo es ficticio y está separado de tus registros.</footer>
+<footer>Ecológica v0.2.0 · Los registros se guardan en este navegador. Descarga el CSV antes de borrar datos o cambiar de equipo. El ejemplo es ficticio y está separado de tus registros.</footer>
 <script>
 'use strict';
 const el = id => document.getElementById(id);
@@ -188,7 +190,7 @@ function render(){
   el('change').textContent = delta===null ? 'Con dos jornadas podrás comparar resultados.' :
     'Última jornada frente a la anterior: '+(delta>0?'+':'')+format(delta)+' g por ración';
   const bars = el('bars'), list = el('historyList');
-  bars.textContent = data.length ? '' : 'Aún no hay mediciones';
+  bars.textContent = data.length ? '' : 'Prueba «Ver ejemplo» para explorar 14 jornadas';
   list.textContent = data.length ? '' : 'Guarda tu primera jornada o explora el ejemplo.';
   const recent = data.slice(-7);
   const peak = Math.max(1,...recent.map(rate));
