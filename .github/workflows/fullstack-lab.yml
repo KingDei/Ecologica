@@ -1,0 +1,29 @@
+name: Fullstack lab
+on:
+  push:
+    branches: ['portfolio/fullstack-analytics-lab']
+  pull_request:
+    paths: ['labs/fullstack/**', '.github/workflows/fullstack-lab.yml']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: labs/fullstack
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -v
+      - run: python app.py --db /tmp/ecologica-test.db import sample.csv
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
