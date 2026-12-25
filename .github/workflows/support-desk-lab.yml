@@ -1,0 +1,26 @@
+name: Support desk lab
+on:
+  push:
+    branches: ['portfolio/support-desk-lab']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: labs/support-desk
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - run: |
+          python support.py --db /tmp/support-demo.db seed
+          python support.py --db /tmp/support-demo.db list
+          python support.py --db /tmp/support-demo.db advance 1 in_progress
+          python support.py --db /tmp/support-demo.db advance 1 resolved
+          python support.py --db /tmp/support-demo.db history 1
+          python support.py --db /tmp/support-demo.db report
