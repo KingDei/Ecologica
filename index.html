@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ecológica · Comedores</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f6f6ee;color:#173f34;font:16px/1.5 system-ui;margin:0 auto;padding:24px;max-width:1020px}
+header,.row,li{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+strong{font: bold 26px Georgia}
+button,input{font:inherit;color:inherit;border:1px solid #b4c6b9;border-radius:10px;padding:10px 14px;background:white}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:#174937;background:#e3efdc}
+h1{font:normal clamp(32px,5vw,54px) Georgia;margin:32px 0 8px;letter-spacing:-1px}
+h2{font-size:19px;margin:0}
+p{margin:6px 0 16px}
+section,form{padding:24px;border-radius:20px;background:white;margin:16px 0}
+section:first-of-type{background:#103e32;color:white;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#avg{font:60px Georgia;color:#daf893}
+#stats{margin:8px 0}
+#bars{display:flex;align-items:end;gap:6px;height:112px;margin-top:12px}
+.bar{flex:1;text-align:center;font-size:12px}
+i{display:block;background:#8fc4a5;border-radius:5px;margin:4px auto;max-width:40px}
+.bar:last-child i,.primary{background:#daf893}
+form .row{align-items:end}
+label{flex:1;min-width:150px;font-weight:600}
+input{display:block;width:100%;margin-top:5px;min-height:48px;min-width:0}
+.primary{min-height:48px;border:0}
+small,footer{font-size:14px}
+ul{padding:0;margin-bottom:0}
+li{border-top:1px solid #dfe7df;padding:12px 0}
+li button{padding:6px 10px;font-size:14px}
+#notice{background:#ffedbc;border-radius:8px;padding:10px}
+#notice:empty{display:none}
+@media(max-width:650px){body{padding:14px}section:first-of-type{grid-template-columns:1fr}section,form{padding:16px}label,.primary{flex-basis:100%}strong{font-size:22px}}
+</style>
+<header><strong>◒ Ecológica</strong><button id="demo">Ver ejemplo</button></header>
+<main>
+<h1>Desperdicio en el comedor</h1>
+<p>Registra lo que queda en los platos y compara jornadas de distinto tamaño.</p>
+<div id="notice" role="status"></div>
+<section>
+<div>Promedio de todo el historial<div><span id="avg">—</span> g / ración</div>
+<div id="stats"></div><small id="change"></small></div>
+<div>Últimas 7 jornadas · g por ración<div id="bars"></div></div>
+</section>
+<form id="entry">
+<h2>Registrar una jornada</h2>
+<p>Pesa los restos de comida sin recipiente, líquidos ni servilletas. Suma todos los turnos del día.</p>
+<div class="row">
+<label>Fecha<input type="date" id="day" required min="1900-01-01"></label>
+<label>Raciones servidas<input type="number" id="meals" required min="1" max="1000000" placeholder="120"></label>
+<label>Restos (kg)<input type="number" id="waste" required min="0" max="1000000" step="0.001" placeholder="4,8"></label>
+<button class="primary">Guardar jornada</button>
+</div>
+</form>
+<section>
+<div class="row"><h2>Historial</h2><button id="csv">Descargar CSV</button></div>
+<ul id="historyList"></ul>
+</section>
+</main>
+<footer>Los registros se guardan en este navegador. Descarga el CSV antes de borrar datos o cambiar de equipo. El ejemplo es ficticio y está separado de tus registros.</footer>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const key = 'ecologica.days.v1';
+const today = new Date();
+today.setMinutes(today.getMinutes()-today.getTimezoneOffset());
+el('day').value = el('day').max = today.toISOString().slice(0,10);
+const sample = [52,48,55,40,45,36,32].map((g,i)=>({
+  date:'2026-01-0'+(i+1), meals:100, grams:g*100
+}));
+let rows = [], demo = false, blocked = false;
+const format = n => n.toLocaleString('es-CO',{maximumFractionDigits:3});
+const rate = r => r.grams/r.meals;
+const visible = () => demo ? sample : rows;
+
+function render(){
+  const data = visible();
+  el('demo').textContent = demo ? 'Volver a mis datos' : 'Ver ejemplo';
+  el('entry').hidden = demo || blocked;
+  el('notice').textContent = demo ? 'Ejemplo con datos ficticios' : blocked ? 'No se pudo leer el almacenamiento local. Prueba en otro navegador.' : '';
+  el('csv').disabled = !data.length;
+  const meals = data.reduce((sum,r)=>sum+r.meals,0);
+  const grams = data.reduce((sum,r)=>sum+r.grams,0);
+  el('avg').textContent = meals ? format(grams/meals) : '—';
+  el('stats').textContent = format(grams/1000)+' kg · '+format(meals)+' raciones';
+  const delta = data.length>1 ? rate(data.at(-1))-rate(data.at(-2)) : null;
+  el('change').textContent = delta===null ? 'Con dos jornadas podrás comparar resultados.' :
+    'Última jornada frente a la anterior: '+(delta>0?'+':'')+format(delta)+' g por ración';
+  const bars = el('bars'), list = el('historyList');
+  bars.textContent = data.length ? '' : 'Aún no hay mediciones';
+  list.textContent = data.length ? '' : 'Guarda tu primera jornada o explora el ejemplo.';
+  const recent = data.slice(-7);
+  const peak = Math.max(1,...recent.map(rate));
+  for(const r of recent){
+    const bar = document.createElement('div'), column = document.createElement('i');
+    bar.className = 'bar';
+    column.style.height = 68*rate(r)/peak+'px';
+    bar.append(format(Math.round(rate(r))),column,r.date.slice(5).split('-').reverse().join('/'));
+    bars.append(bar);
+  }
+  for(const r of data.slice().reverse()){
+    const item = document.createElement('li');
+    item.append(r.date.split('-').reverse().join('/')+' · '+format(r.meals)+' raciones · '+format(r.grams/1000)+' kg');
+    const value = document.createElement('b');
+    value.textContent = format(rate(r))+' g/ración';
+    item.append(value);
+    if(!demo){
+      const remove = document.createElement('button');
+      remove.textContent = 'Eliminar';
+      remove.onclick = ()=>{
+        if(confirm('¿Eliminar la jornada del '+r.date+'?')) save(rows.filter(x=>x!==r));
+      };
+      item.append(remove);
+    }
+    list.append(item);
+  }
+}
+function save(next){
+  try{ localStorage.setItem(key,JSON.stringify(next)); }
+  catch{ alert('No se pudo guardar. Revisa el espacio y los permisos del navegador.'); return false; }
+  rows = next;
+  render();
+  return true;
+}
+el('entry').onsubmit = event=>{
+  event.preventDefault();
+  const date = el('day').value;
+  if(rows.some(r=>r.date===date)){
+    el('notice').textContent = 'Ya registraste esa fecha. Para corregirla, elimina la jornada anterior del historial.';
+    el('day').focus();
+    return;
+  }
+  const record = {date,meals:el('meals').valueAsNumber,grams:Math.round(el('waste').valueAsNumber*1000)};
+  if(save([...rows,record].sort((a,b)=>a.date.localeCompare(b.date)))){
+    el('meals').value = el('waste').value = '';
+    el('notice').textContent = 'Jornada guardada.';
+  }
+};
+el('demo').onclick = ()=>{ demo = !demo; render(); };
+el('csv').onclick = ()=>{
+  const lines = visible().map(r=>[r.date,r.meals,r.grams].join(','));
+  const url = URL.createObjectURL(new Blob(['fecha,raciones,restos_g\r\n'+lines.join('\r\n')],{type:'text/csv'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = demo ? 'ejemplo.csv' : 'ecologica.csv';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+try{
+  rows = JSON.parse(localStorage.getItem(key) || '[]');
+  if(!Array.isArray(rows) || !rows.every(r=>/^\d{4}-\d\d-\d\d$/.test(r.date) && Number.isSafeInteger(r.meals) && r.meals>0 && Number.isSafeInteger(r.grams) && r.grams>=0)) throw Error();
+}catch{ rows=[]; blocked=true; }
+render();
+</script>
+</html>
