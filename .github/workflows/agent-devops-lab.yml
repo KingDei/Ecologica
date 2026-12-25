@@ -1,0 +1,30 @@
+name: Agent DevOps lab
+on:
+  push:
+    branches: ['portfolio/agent-devops-lab']
+  pull_request:
+    paths: ['labs/agent-devops/**', '.github/workflows/agent-devops-lab.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: labs/agent-devops
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - name: Local rollout and rollback
+        run: |
+          python deploy.py --state .demo deploy good
+          status=0
+          python deploy.py --state .demo deploy broken || status=$?
+          test "$status" = "2"
+          python deploy.py --state .demo status
+          python deploy.py --state .demo logs
+          python -c 'import json; assert json.load(open(".demo/active.json"))["active"] == "good"'
