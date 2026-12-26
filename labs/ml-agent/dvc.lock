@@ -1,0 +1,38 @@
+schema: '2.0'
+stages:
+  extract:
+    cmd: python pipeline.py etl
+    deps:
+    - path: pipeline.py
+      hash: md5
+      md5: df3bc2fb2887cc3bc75e87cdbffe8fb6
+      size: 2888
+    outs:
+    - path: artifacts/features.npz
+      hash: md5
+      md5: 247729645b85646a8b611349b75d0c6b
+      size: 19690
+    - path: artifacts/synthetic.sqlite
+      hash: md5
+      md5: 6d69577c01a53ac4249336dfe8a4d8e0
+      size: 32768
+  train:
+    cmd: python pipeline.py train
+    deps:
+    - path: artifacts/features.npz
+      hash: md5
+      md5: 247729645b85646a8b611349b75d0c6b
+      size: 19690
+    - path: pipeline.py
+      hash: md5
+      md5: df3bc2fb2887cc3bc75e87cdbffe8fb6
+      size: 2888
+    outs:
+    - path: artifacts/metrics.json
+      hash: md5
+      md5: 34fc89bbeead550522ba59d7650d0bc7
+      size: 321
+    - path: artifacts/models.joblib
+      hash: md5
+      md5: efd13c6d85a776c240f561ea8b17e60d
+      size: 19435
