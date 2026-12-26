@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo de reciclaje — datos sintéticos</title>
+<style>body{font:18px system-ui;max-width:850px;margin:2rem auto;padding:0 1rem;background:#fff;color:#182934}h1{font-size:1.9rem}table{border-collapse:collapse;width:100%;text-align:left}th,td{border-bottom:1px solid #a2b4be;padding:.55rem}input{font:inherit;max-width:6rem}button{font:inherit;padding:.35em .7em}button:focus,input:focus{outline:3px solid #1264c3}.bar{display:inline-block;min-width:1rem;height:1.1rem;background:#16704e;vertical-align:middle;margin-right:8px}#result{padding:1rem;background:#e6f4ee;border-radius:8px;font-weight:bold}</style>
+<main><h1>Analiza datos, verifica la IA</h1><p>Demostración local con seis registros ficticios. Cambia la meta y observa cómo cambia el conteo. En Excel: Total por fila = SUMA(C2:D2). Meta = SI(E2&gt;=25;"Sí";"No").</p>
+<label for="goal">Meta por registro (kg)</label> <input id="goal" type="number" min="0" max="100" value="25" step="1"> <button id="update">Recalcular</button>
+<p id="result" aria-live="polite"></p>
+<table><caption>Reciclaje por semana y equipo (kg)</caption><thead><tr><th scope="col">Semana</th><th scope="col">Equipo</th><th scope="col">Papel</th><th scope="col">Plástico</th><th scope="col">Total</th><th scope="col">Cumple</th></tr></thead><tbody id="rows"></tbody></table>
+<h2>Totales por equipo</h2><ul id="chart"></ul><p>Las barras incluyen sus valores textuales; no necesitas distinguir los colores. La demo no envía datos ni utiliza IA externa.</p></main>
+<script type="application/json" id="data">[[1,"A",12,8],[1,"B",15,10],[1,"C",10,7],[2,"A",14,11],[2,"B",18,9],[2,"C",13,10]]</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("data").textContent);
+const goal=document.getElementById("goal"), rows=document.getElementById("rows"), result=document.getElementById("result"), chart=document.getElementById("chart");
+function render(){
+ const v=goal.valueAsNumber;
+ if(!Number.isInteger(v)||v<0||v>100){result.textContent="Escribe una meta entera entre 0 y 100 kg.";return;}
+ let sum=0,count=0;const teams={};rows.replaceChildren();chart.replaceChildren();
+ for(const [week,team,paper,plastic] of data){const total=paper+plastic,meets=total>=v;sum+=total;count+=Number(meets);teams[team]=(teams[team]||0)+total;const row=document.createElement("tr");for(const val of [week,team,paper,plastic,total,meets?"Sí":"No"]){const td=document.createElement("td");td.textContent=val;row.append(td)}rows.append(row);}
+ result.textContent="Total: "+sum+" kg. Promedio: "+(sum/data.length).toLocaleString("es-CO",{maximumFractionDigits:2})+" kg. Cumplen: "+count+" de "+data.length+".";
+ const max=Math.max(...Object.values(teams));for(const [team,total] of Object.entries(teams)){const li=document.createElement("li"),bar=document.createElement("span");bar.className="bar";bar.style.width=(total/max*55)+"%";bar.setAttribute("aria-hidden","true");li.append("Equipo "+team+" ",bar,total+" kg");chart.append(li)}
+}
+document.getElementById("update").addEventListener("click",render);render();
+</script></html>
