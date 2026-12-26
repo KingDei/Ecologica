@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regional Case Workflow Lab</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#182439;font:16px system-ui,sans-serif}header{background:#172e49;color:white;padding:28px max(24px,6vw)}header h1{margin:0 0 6px;font-size:26px}header p{margin:0;color:#c9d9e9}main{max-width:1100px;margin:auto;padding:24px;display:grid;gap:20px}section{background:#fff;padding:20px;border:1px solid #dde4ec;border-radius:12px;box-shadow:0 2px 8px #1231}h2{font-size:18px;margin-top:0}form,.filters{display:flex;gap:12px;align-items:end;flex-wrap:wrap}label{display:flex;flex-direction:column;gap:5px;flex:1;min-width:130px;font-size:13px;font-weight:600}input,select,button{font:inherit;font-size:15px;border-radius:6px;padding:10px;border:1px solid #b7c7d7}button{background:#147d86;color:white;border:0;cursor:pointer;font-weight:600}button:hover{background:#0f6069}small{color:#526578}ul{padding-left:20px}#table{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}td,th{padding:10px;border-bottom:1px solid #e1e7ee;white-space:nowrap}th{color:#465a70}#message{min-height:24px;color:#8e2b3d}#status{color:#526578}#detail{white-space:pre-wrap;overflow-wrap:anywhere}footer{text-align:center;color:#627286;font-size:13px;padding:24px}
+</style></head><body>
+<header><h1>Regional Case Workflow Lab</h1><p>Case intake · region-aware routing · auditable status changes</p></header>
+<main>
+<section><h2>New case</h2><p><small>Use fictional references and summaries. Policies are illustrative, not legal requirements.</small></p>
+<form id="create"><label>Region<select id="region"></select></label><label>Reference<input id="reference" required maxlength="60" placeholder="DEMO-101"></label><label>Summary<input id="summary" required maxlength="200" placeholder="Synthetic support case"></label><label>Client code<input id="client_code" maxlength="60" placeholder="TEST-001"></label><button>Create case</button></form>
+<p id="message" role="alert"></p></section>
+<section><h2>Work queue</h2><div class="filters"><label>Region<select id="filterRegion"><option value="">All</option></select></label><label>Status<select id="filterStatus"><option value="">All</option><option>new</option><option>in_review</option><option>resolved</option></select></label><button id="refresh">Refresh</button></div>
+<p id="status" aria-live="polite"></p><div id="table"><table><thead><tr><th>ID</th><th>Region</th><th>Reference</th><th>Queue</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section><h2>Case details</h2><div id="detail" aria-live="polite">Select a case to see its history.</div>
+<form id="change" hidden><label>Next status<select id="target"></select></label><label>Reason<input id="note" required maxlength="200"></label><button>Update status</button></form></section>
+</main><footer>Synthetic AI-assisted portfolio prototype • localhost only • no client data</footer>
+<script>
+const $=id=>document.getElementById(id);
+let policies={}, selected=null;
+async function request(path,options={}){const r=await fetch(path,{headers:{"Content-Type":"application/json"},...options});const x=await r.json();if(!r.ok)throw Error(x.error||r.statusText);return x}
+function option(value,label=value){const o=document.createElement("option");o.value=value;o.textContent=label;return o}
+function message(s=""){$("message").textContent=s}
+function requirement(){let req=policies[$("region").value].required.includes("client_code");$("client_code").required=req;$("client_code").placeholder=req?"Required synthetic code":"Optional"}
+async function refresh(){
+ const q=new URLSearchParams({region:$("filterRegion").value,status:$("filterStatus").value});
+ const cases=await request("/api/cases?"+q);
+ $("rows").replaceChildren();
+ for(const c of cases){const tr=document.createElement("tr");for(const v of [c.id,c.region,c.reference,c.queue,c.status]){const td=document.createElement("td");td.textContent=v;tr.append(td)}
+ const td=document.createElement("td");const b=document.createElement("button");b.textContent="View";b.onclick=()=>show(c.id).catch(e=>message(e.message));td.append(b);tr.append(td);$("rows").append(tr)}
+ $("status").textContent=cases.length+" case(s)";
+}
+async function show(id){
+ const c=await request("/api/cases/"+id);selected=c.id;
+ $("detail").textContent=c.reference+" | "+c.region+" | "+c.status+"\n"+c.summary+"\nQueue: "+c.queue+" / language: "+c.language+"\n\nHistory:\n"+c.history.map(h=>h.at+" • "+h.detail).join("\n");
+ $("target").replaceChildren(...({new:["in_review"],in_review:["resolved"],resolved:["in_review"]}[c.status]).map(v=>option(v)));
+ $("change").hidden=false;
+}
+$("create").onsubmit=async e=>{e.preventDefault();message();try{const body={};for(const key of ["region","reference","summary","client_code"])body[key]=$(key).value;const c=await request("/api/cases",{method:"POST",body:JSON.stringify(body)});e.target.reset();requirement();await refresh();await show(c.id);message("Case created.")}catch(error){message(error.message)}};
+$("change").onsubmit=async e=>{e.preventDefault();message();try{await request("/api/cases/"+selected,{method:"PATCH",body:JSON.stringify({status:$("target").value,note:$("note").value})});$("note").value="";await refresh();await show(selected);message("Status updated.")}catch(error){message(error.message)}};
+$("refresh").onclick=()=>refresh().catch(e=>message(e.message));
+$("region").onchange=requirement;
+(async()=>{try{policies=await request("/api/policies");for(const [code,c] of Object.entries(policies)){ $("region").append(option(code,c.name));$("filterRegion").append(option(code,c.name)) }requirement();await refresh()}catch(e){message(e.message)}})();
+</script></body></html>
