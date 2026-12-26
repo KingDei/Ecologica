@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA Lab · Mesa de ayuda</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#18263d;font:16px system-ui}main{max-width:760px;margin:auto;padding:32px 20px}header{color:#31609d}section{margin-top:24px;padding:24px;background:white;border-radius:14px;border:1px solid #dce5f3}label{display:block;margin:12px 0}input,select,button{font:inherit;padding:10px;border:1px solid #9baec7;border-radius:8px}input,select{display:block;width:100%;margin-top:6px}button{cursor:pointer;background:#23538d;color:white}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fc9c38;outline-offset:3px}li{margin:8px 0;overflow-wrap:anywhere}li button{margin-left:12px}#notice{min-height:24px;font-weight:bold}
+</style>
+</head>
+<body><main><header>PORTFOLIO · QA FUNCIONAL</header><h1>Mesa de ayuda</h1><p>Datos sintéticos; almacenamiento temporal local.</p>
+<section><h2>Nuevo ticket</h2><form id="form" novalidate>
+<label for="subject">Asunto</label><input id="subject" autocomplete="off">
+<label for="priority">Prioridad</label><select id="priority"><option value="media">Media</option><option value="baja">Baja</option><option value="alta">Alta</option></select>
+<button type="submit">Crear ticket</button></form><p id="notice" role="status" aria-live="polite"></p></section>
+<section><h2>Tickets</h2><ul id="tickets" aria-label="Lista de tickets"></ul></section></main>
+<script>
+const notice=document.querySelector('#notice'), list=document.querySelector('#tickets');
+async function call(path, options){const r=await fetch(path,options);return [r.status,await r.json()]}
+async function render(){
+  const [status,tickets]=await call('/api/tickets');
+  if(status!==200){notice.textContent='No se pudo cargar';return}
+  list.replaceChildren();
+  for(const t of tickets){
+    const li=document.createElement('li');
+    li.textContent=t.subject+' · '+t.priority+' · '+t.status;
+    if(t.status==='abierto'){
+      const button=document.createElement('button');
+      button.textContent='Cerrar '+t.subject;
+      button.onclick=async()=>{
+        const [status,data]=await call('/api/tickets/'+t.id+'/close',{method:'PATCH'});
+        notice.textContent=status===200?'Ticket cerrado':data.error;
+        await render();
+      };
+      li.append(button);
+    } list.append(li);
+  }
+}
+document.querySelector('#form').onsubmit=async e=>{
+  e.preventDefault();
+  const data={subject:document.querySelector('#subject').value,priority:document.querySelector('#priority').value};
+  const [status,result]=await call('/api/tickets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  notice.textContent=status===201?'Ticket creado':result.error;
+  if(status===201)document.querySelector('#subject').value='';
+  await render();
+};
+render();
+</script></body></html>
