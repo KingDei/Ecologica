@@ -1,0 +1,23 @@
+name: Clinicaflow demo
+on:
+  push:
+    branches: ['portfolio/clinicaflow-ai-demo']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: labs/clinicaflow-ai
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt playwright==1.51.0
+      - run: pytest -q
+      - run: python -m playwright install --with-deps chromium
+      - run: python e2e.py
+      - run: docker build -t clinicaflow-demo .
