@@ -1,0 +1,20 @@
+name: Task Dependency Scheduler
+on:
+  push:
+    branches:
+      - portfolio/task-dependency-scheduler-lab
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: labs/task-dependency-scheduler
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_scheduler
