@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CRM Foundations Lab</title>
+<style>body{font:16px system-ui;background:#f4f7fb;color:#17253d;max-width:1000px;margin:2rem auto;padding:0 1rem}section{background:white;padding:1.3rem;margin:1rem 0;border-radius:12px;border:1px solid #dce4ef}label{display:block;margin:.5rem 0}input,select,button{padding:.6rem;border:1px solid #aebdd1;border-radius:6px;font:inherit}button{background:#174d9d;color:white;cursor:pointer}pre{overflow:auto;background:#eef4ff;padding:.8rem}small{color:#425570}</style>
+<h1>CRM Foundations Lab</h1><p>Synthetic local CRM, not Salesforce. Use only fictional data ending in @example.test.</p>
+<section><h2>1. New lead</h2><form id="lead"><label>Name <input name="name" value="Alex Example" required></label><label>Company <input name="company" value="Demo Company" required></label><label>Email <input name="email" value="alex@example.test" type="email" required></label><button>Create lead</button></form></section>
+<section><h2>2. Convert lead</h2><form id="convert"><label>Lead ID <input name="id" type="number" min="1" required></label><label>Opportunity amount (USD cents) <input name="amount" type="number" min="0" value="125000" required></label><button>Convert</button></form></section>
+<section><h2>3. Advance opportunity</h2><form id="stage"><label>Opportunity ID <input name="id" type="number" min="1" required></label><label>Stage <select name="stage"><option>Qualification</option><option>Proposal</option><option>Negotiation</option><option>Closed Won</option><option>Closed Lost</option></select></label><button>Update</button></form></section>
+<section><h2>Pipeline snapshot</h2><p id="status" role="status"></p><button id="refresh">Refresh</button><pre id="data"></pre></section>
+<script>
+const status=document.querySelector('#status');
+async function api(path,method='GET',body){const res=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});const data=await res.json();if(!res.ok)throw new Error(data.error);return data}
+async function refresh(){document.querySelector('#data').textContent=JSON.stringify(await api('/api/overview'),null,2)}
+function bind(id, action){document.querySelector('#'+id).addEventListener('submit',async ev=>{ev.preventDefault();try{let result=await action(Object.fromEntries(new FormData(ev.target)));status.textContent='Success: '+JSON.stringify(result);await refresh()}catch(err){status.textContent=err.message}})}
+bind('lead',d=>api('/api/leads','POST',d));
+bind('convert',d=>api('/api/leads/'+Number(d.id)+'/convert','POST',{amount_cents:Number(d.amount)}));
+bind('stage',d=>api('/api/opportunities/'+Number(d.id),'PATCH',{stage:d.stage}));
+document.querySelector('#refresh').onclick=()=>refresh().catch(e=>status.textContent=e.message);refresh().catch(e=>status.textContent=e.message);
+</script></html>
