@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Dependency Scheduler Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#18233b;font:16px/1.5 system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:40px 24px}h1{font-size:clamp(28px,4vw,42px);line-height:1.12;margin:5px 0}p{margin:.6em 0}.eyebrow{font-weight:bold;color:#334f97;letter-spacing:.14em;font-size:12px}.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;margin-top:24px}.card{background:white;border:1px solid #dce4ee;border-radius:14px;padding:22px;min-width:0}textarea{width:100%;min-height:320px;resize:vertical;background:#f7f9fc;border:1px solid #a6b5ce;border-radius:7px;padding:12px;font:14px/1.5 monospace;color:#18233b}button{border:1px solid #314b91;background:#314b91;color:white;font-size:15px;font-weight:600;border-radius:8px;padding:11px 16px;cursor:pointer;margin:8px 8px 0 0}button.secondary{background:white;color:#314b91}button:focus-visible,textarea:focus-visible{outline:3px solid #f0ac38;outline-offset:2px}li{padding:10px;border-bottom:1px solid #dce4ee;overflow-wrap:anywhere}small{display:block;color:#45556d}.status{min-height:30px;color:#184e37}.error{color:#922b35}footer{color:#45556d;font-size:14px;margin-top:24px}@media(max-width:750px){.grid{grid-template-columns:1fr}main{padding:24px 14px}}
+</style>
+<main>
+<div class="eyebrow">ALGORITHMS · FULL-STACK PORTFOLIO</div>
+<h1>Task dependency scheduler</h1>
+<p>Set priorities and prerequisites, then generate a valid execution order. A ready task with higher priority runs first; dependencies always win.</p>
+<div class="grid">
+<section class="card"><h2>1. Task graph</h2><label for="tasks">Edit task JSON (priority 1–5, 5 highest)</label><textarea id="tasks" spellcheck="false"></textarea><button id="sample" class="secondary">Load sample</button><button id="save">Validate & save</button><p id="status" class="status" role="status" aria-live="polite"></p></section>
+<section class="card"><h2>2. Execution order</h2><p>Approved schedule is stored locally in SQLite and restored on reload.</p><ol id="result"></ol><p id="empty">No tasks scheduled.</p></section>
+</div>
+<footer>AI-assisted synthetic portfolio prototype. Local demonstration only, no production deployment.</footer>
+</main>
+<script>
+const sample = [
+ {id:"schema",title:"Design database schema",priority:2,dependencies:[]},
+ {id:"api",title:"Implement REST endpoints",priority:4,dependencies:["schema"]},
+ {id:"ui",title:"Build user interface",priority:3,dependencies:["api"]},
+ {id:"tests",title:"Run integration tests",priority:5,dependencies:["api","ui"]},
+ {id:"docs",title:"Write project documentation",priority:1,dependencies:[]}
+];
+const tasks = document.querySelector("#tasks");
+const status = document.querySelector("#status");
+const result = document.querySelector("#result");
+function notice(message, error=false){
+ status.textContent=message;status.classList.toggle("error",error);
+}
+function render(ordered){
+ result.replaceChildren();
+ document.querySelector("#empty").hidden=ordered.length!==0;
+ for(const t of ordered){
+  const li=document.createElement("li");
+  const label=document.createElement("strong");label.textContent=t.title;
+  const meta=document.createElement("small");meta.textContent=t.id+" · Priority "+t.priority+" · Prerequisites: "+(t.dependencies.join(", ")||"none");
+  li.append(label,meta);result.append(li);
+ }
+}
+async function request(path,options={}){
+ const response=await fetch(path,options);
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error||"Request failed");
+ return data;
+}
+document.querySelector("#sample").onclick=()=>{tasks.value=JSON.stringify(sample,null,2);notice("Sample loaded. Save to calculate.");};
+document.querySelector("#save").onclick=async()=>{
+ try{
+  const raw=JSON.parse(tasks.value);
+  const data=await request("/api/tasks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(raw)});
+  render(data.schedule);notice("Saved "+data.tasks+" tasks.");
+ }catch(error){notice(error.message+" — previous saved graph preserved.",true);}
+};
+async function init(){
+ try{
+  const stored=await request("/api/tasks");
+  tasks.value=JSON.stringify(stored,null,2);
+  render(await request("/api/schedule"));
+  if(!stored.length)notice("Load the sample to begin.");
+ }catch(e){notice(e.message,true);}
+}
+init();
+</script>
+</html>
