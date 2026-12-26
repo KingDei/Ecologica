@@ -1,0 +1,23 @@
+name: ML agent lab
+on:
+  push:
+    branches: ['portfolio/ml-agent-lab']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: labs/ml-agent
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: dvc repro
+      - run: cat dvc.lock && cat artifacts/metrics.json
+      - run: pytest -q
+      - run: docker build -t ml-agent-lab .

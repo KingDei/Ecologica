@@ -1,0 +1,18 @@
+stages:
+  extract:
+    cmd: python pipeline.py etl
+    deps:
+      - pipeline.py
+    outs:
+      - artifacts/features.npz
+      - artifacts/synthetic.sqlite
+  train:
+    cmd: python pipeline.py train
+    deps:
+      - pipeline.py
+      - artifacts/features.npz
+    outs:
+      - artifacts/models.joblib
+    metrics:
+      - artifacts/metrics.json:
+          cache: false

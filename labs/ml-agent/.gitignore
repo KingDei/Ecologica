@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+artifacts/
+.dvc/cache/
+.dvc/tmp/
+.dvc/config.local
