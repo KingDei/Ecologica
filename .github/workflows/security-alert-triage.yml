@@ -1,0 +1,23 @@
+name: Defensive security triage lab
+on:
+  push:
+    branches: ['portfolio/security-alert-triage-lab']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    defaults:
+      run:
+        working-directory: labs/security-alert-triage
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+      - run: python triage.py evaluate
+      - run: python triage.py analyze alerts.csv
+      - run: python triage.py faq handoff
