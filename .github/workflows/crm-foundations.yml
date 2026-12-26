@@ -1,0 +1,19 @@
+name: CRM Foundations
+on:
+  push:
+    branches:
+      - portfolio/crm-foundations-lab
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: labs/crm-foundations
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
