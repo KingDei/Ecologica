@@ -1,0 +1,19 @@
+name: Regional Case Workflow
+on:
+  push:
+    branches: [portfolio/regional-case-workflow-lab]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: labs/regional-case-workflow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: HTTP and persistence tests
+        run: python -m unittest -v test_workflow
