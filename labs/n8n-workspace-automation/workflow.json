@@ -1,0 +1,71 @@
+{
+  "id": "EcologicaWorkspace1",
+  "name": "Synthetic Workspace batch",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\"id\":\"a\",\"subject\":\"Synthetic invoice request\",\"priority\":\"normal\"},{\"id\":\"b\",\"subject\":\"Synthetic support escalation\",\"priority\":\"urgent\"},{\"id\":\"b\",\"subject\":\"Synthetic support escalation\",\"priority\":\"urgent\"},{\"id\":\"b\",\"subject\":\"Conflicting event\",\"priority\":\"normal\"},{\"id\":\"bad\",\"subject\":\"Bad event\",\"priority\":\"unknown\"}].map(json => ({json}));"
+      },
+      "id": "fixture-code",
+      "name": "Synthetic event batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const seen = new Map(); const rows = []; const drafts = []; const errors = [];\nfor (const {json: item} of $input.all()) {\n  const id = item.id, subject = item.subject, priority = item.priority;\n  if (typeof id !== 'string' || !/^[a-z0-9-]{1,48}$/.test(id) || typeof subject !== 'string' || subject.length < 1 || subject.length > 120 || !['normal','urgent'].includes(priority)) {\n    errors.push({code:'invalid_item'}); continue;\n  }\n  const signature = JSON.stringify([subject,priority]);\n  if (seen.has(id)) {\n    if (seen.get(id) !== signature) errors.push({id,code:'conflict'});\n    else errors.push({id,code:'duplicate'});\n    continue;\n  }\n  seen.set(id,signature);\n  rows.push({id,subject,priority,state:'review'});\n  if (priority === 'urgent') drafts.push({id,to:'support@example.invalid',subject:'Review '+id,body:'Synthetic request requires human review; not sent.'});\n}\nreturn [{json:{rows,drafts,errors}}];"
+      },
+      "id": "transform-code",
+      "name": "Validate and route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Synthetic event batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthetic event batch": {
+      "main": [
+        [
+          {
+            "node": "Validate and route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

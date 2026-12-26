@@ -1,0 +1,77 @@
+{
+  "id": "EcologicaWebhook01",
+  "name": "Synthetic Workspace webhook",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "synthetic-workspace",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "webhookId": "ecologica-synthetic-workspace"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input=$input.first().json.body; return (Array.isArray(input)?input:[input??{}]).map(json=>({json}));"
+      },
+      "id": "unpack-code",
+      "name": "Unpack request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const seen = new Map(); const rows = []; const drafts = []; const errors = [];\nfor (const {json: item} of $input.all()) {\n  const id = item.id, subject = item.subject, priority = item.priority;\n  if (typeof id !== 'string' || !/^[a-z0-9-]{1,48}$/.test(id) || typeof subject !== 'string' || subject.length < 1 || subject.length > 120 || !['normal','urgent'].includes(priority)) {\n    errors.push({code:'invalid_item'}); continue;\n  }\n  const signature = JSON.stringify([subject,priority]);\n  if (seen.has(id)) {\n    if (seen.get(id) !== signature) errors.push({id,code:'conflict'});\n    else errors.push({id,code:'duplicate'});\n    continue;\n  }\n  seen.set(id,signature);\n  rows.push({id,subject,priority,state:'review'});\n  if (priority === 'urgent') drafts.push({id,to:'support@example.invalid',subject:'Review '+id,body:'Synthetic request requires human review; not sent.'});\n}\nreturn [{json:{rows,drafts,errors}}];"
+      },
+      "id": "transform-code",
+      "name": "Validate and route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Unpack request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unpack request": {
+      "main": [
+        [
+          {
+            "node": "Validate and route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

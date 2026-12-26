@@ -1,0 +1,26 @@
+name: n8n Workspace lab
+on:
+  push:
+    branches: ['portfolio/n8n-workspace-automation-lab']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: labs/n8n-workspace-automation
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: node --test test.mjs
+      - name: Import and execute n8n workflow
+        run: |
+          mkdir -p /tmp/n8n-demo
+          chmod 777 /tmp/n8n-demo
+          docker pull docker.n8n.io/n8nio/n8n:1.123.0
+          docker run --rm -v /tmp/n8n-demo:/home/node/.n8n -v "$PWD:/work:ro" -e N8N_DIAGNOSTICS_ENABLED=false docker.n8n.io/n8nio/n8n:1.123.0 import:workflow --input=/work/workflow.json
+          docker run --rm -v /tmp/n8n-demo:/home/node/.n8n -e N8N_DIAGNOSTICS_ENABLED=false docker.n8n.io/n8nio/n8n:1.123.0 execute --id=EcologicaWorkspace1
