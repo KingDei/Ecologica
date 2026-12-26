@@ -1,0 +1,273 @@
+{
+  "project": {
+    "id": "PROY-01",
+    "title": "Portal de solicitudes para una academia ficticia",
+    "client": "Academia Horizonte (ficticia)",
+    "objective": "Centralizar solicitudes administrativas de cursos sin datos reales y dar visibilidad de su estado.",
+    "scope": [
+      "Registro de solicitud con categoría y descripción",
+      "Consulta por código",
+      "Bandeja del equipo y reporte de estado"
+    ],
+    "outOfScope": [
+      "Pagos",
+      "WhatsApp real",
+      "Datos personales reales"
+    ],
+    "owner": "Coordinación TI (rol simulado)",
+    "sponsor": "Administración (rol simulado)"
+  },
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "title": "Registro de solicitud",
+      "source": "Administración",
+      "problem": "Las solicitudes se pierden en mensajes dispersos.",
+      "value": "Identificar y atender cada solicitud con un código único.",
+      "story": "Como estudiante ficticio, quiero registrar una solicitud para poder consultar su estado.",
+      "criteria": [
+        {
+          "id": "AC-01A",
+          "given": "Formulario vacío",
+          "when": "Se intenta enviar sin categoría o descripción",
+          "then": "El sistema muestra campos requeridos y no crea solicitud."
+        },
+        {
+          "id": "AC-01B",
+          "given": "Categoría válida y descripción de 10 a 250 caracteres",
+          "when": "Se envía",
+          "then": "Se crea un código único y estado Recibida."
+        }
+      ],
+      "priority": "Must",
+      "estimate": 3,
+      "owner": "Desarrollo",
+      "status": "Listo para desarrollo",
+      "dependencies": []
+    },
+    {
+      "id": "REQ-02",
+      "title": "Consulta por código",
+      "source": "Estudiantes",
+      "problem": "No saben si la academia recibió la solicitud.",
+      "value": "Reducir consultas repetidas.",
+      "story": "Como estudiante ficticio, quiero consultar el estado usando el código.",
+      "criteria": [
+        {
+          "id": "AC-02A",
+          "given": "Código existente",
+          "when": "Se consulta",
+          "then": "Se muestra el estado sin datos personales."
+        },
+        {
+          "id": "AC-02B",
+          "given": "Código inexistente",
+          "when": "Se consulta",
+          "then": "Se informa que no existe sin exponer otros registros."
+        }
+      ],
+      "priority": "Must",
+      "estimate": 2,
+      "owner": "Desarrollo",
+      "status": "Listo para desarrollo",
+      "dependencies": [
+        "REQ-01"
+      ]
+    },
+    {
+      "id": "REQ-03",
+      "title": "Bandeja de solicitudes",
+      "source": "Equipo administrativo",
+      "problem": "No hay una cola de pendientes compartida.",
+      "value": "Priorizar atención y evitar duplicación.",
+      "story": "Como agente administrativo, quiero filtrar por categoría y estado para atender solicitudes.",
+      "criteria": [
+        {
+          "id": "AC-03A",
+          "given": "Solicitudes con distintos estados",
+          "when": "Se selecciona Recibida",
+          "then": "Solo aparecen solicitudes Recibida."
+        },
+        {
+          "id": "AC-03B",
+          "given": "Solicitud Recibida",
+          "when": "Un agente simulado cambia a En proceso",
+          "then": "El estado se actualiza y se registra el cambio."
+        }
+      ],
+      "priority": "Must",
+      "estimate": 3,
+      "owner": "Desarrollo",
+      "status": "Listo para desarrollo",
+      "dependencies": [
+        "REQ-01"
+      ]
+    },
+    {
+      "id": "REQ-04",
+      "title": "Resumen semanal",
+      "source": "Administración",
+      "problem": "No se tienen cifras para revisar la atención.",
+      "value": "Medir volumen y avance.",
+      "story": "Como responsable administrativo, quiero ver el total por estado para planificar seguimiento.",
+      "criteria": [
+        {
+          "id": "AC-04A",
+          "given": "Tres solicitudes: dos Recibida y una Cerrada",
+          "when": "Se solicita resumen",
+          "then": "El resultado contiene total 3 y los subtotales 2 y 1."
+        }
+      ],
+      "priority": "Should",
+      "estimate": 2,
+      "owner": "Desarrollo",
+      "status": "Pendiente de confirmación",
+      "dependencies": [
+        "REQ-03"
+      ]
+    },
+    {
+      "id": "REQ-05",
+      "title": "Exportación CSV",
+      "source": "Administración",
+      "problem": "Se necesita una copia de resumen para reunión.",
+      "value": "Facilitar análisis sin modificación del sistema.",
+      "story": "Como responsable administrativo, quiero exportar el resumen de solicitudes a CSV.",
+      "criteria": [
+        {
+          "id": "AC-05A",
+          "given": "Resumen con estados y cantidades",
+          "when": "Se exporta",
+          "then": "Se entrega CSV con encabezados estado,cantidad, sin datos personales."
+        }
+      ],
+      "priority": "Could",
+      "estimate": 1,
+      "owner": "Desarrollo",
+      "status": "Pendiente de confirmación",
+      "dependencies": [
+        "REQ-04"
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "id": "CP-01",
+      "criterion": "AC-01A",
+      "method": "Manual",
+      "expected": "No se crea solicitud",
+      "status": "No ejecutado"
+    },
+    {
+      "id": "CP-02",
+      "criterion": "AC-01B",
+      "method": "Manual",
+      "expected": "Código único y Recibida",
+      "status": "No ejecutado"
+    },
+    {
+      "id": "CP-03",
+      "criterion": "AC-02A",
+      "method": "Manual",
+      "expected": "Estado visible",
+      "status": "No ejecutado"
+    },
+    {
+      "id": "CP-04",
+      "criterion": "AC-02B",
+      "method": "Manual",
+      "expected": "Mensaje sin exposición de datos",
+      "status": "No ejecutado"
+    },
+    {
+      "id": "CP-05",
+      "criterion": "AC-03A",
+      "method": "Manual",
+      "expected": "Filtro correcto",
+      "status": "No ejecutado"
+    },
+    {
+      "id": "CP-06",
+      "criterion": "AC-03B",
+      "method": "Manual",
+      "expected": "Estado e historial actualizados",
+      "status": "No ejecutado"
+    },
+    {
+      "id": "CP-07",
+      "criterion": "AC-04A",
+      "method": "Manual",
+      "expected": "Total 3",
+      "status": "No ejecutado"
+    },
+    {
+      "id": "CP-08",
+      "criterion": "AC-05A",
+      "method": "Manual",
+      "expected": "CSV con columnas y sin datos personales",
+      "status": "No ejecutado"
+    }
+  ],
+  "changes": [
+    {
+      "id": "CR-01",
+      "description": "Añadir exportación CSV al resumen",
+      "impact": "1 punto estimado; requiere REQ-04, no afecta el MVP",
+      "requirements": [
+        "REQ-05"
+      ],
+      "decision": "Pendiente",
+      "owner": "Administración",
+      "next": "Revisar en planificación de fase 2"
+    },
+    {
+      "id": "CR-02",
+      "description": "Excluir pagos de la primera versión",
+      "impact": "Reduce alcance y riesgo",
+      "requirements": [
+        "REQ-01"
+      ],
+      "decision": "Aprobado (simulado)",
+      "owner": "Administración",
+      "next": "Mantener exclusión en ficha"
+    }
+  ],
+  "raid": [
+    {
+      "id": "R-01",
+      "type": "Riesgo",
+      "description": "Cambio de alcance durante desarrollo",
+      "impact": "Alto",
+      "owner": "Coordinación TI",
+      "response": "Registro de cambios y aprobación simulada antes de incorporar.",
+      "status": "Abierto"
+    },
+    {
+      "id": "A-01",
+      "type": "Supuesto",
+      "description": "Categorías definidas durante refinamiento",
+      "impact": "Medio",
+      "owner": "Administración",
+      "response": "Validar lista antes de modelar.",
+      "status": "Abierto"
+    },
+    {
+      "id": "I-01",
+      "type": "Incidencia",
+      "description": "No se conoce formato final de reporte semanal",
+      "impact": "Medio",
+      "owner": "Administración",
+      "response": "Entregar ejemplo de reporte y confirmar columnas.",
+      "status": "Abierto"
+    },
+    {
+      "id": "D-01",
+      "type": "Dependencia",
+      "description": "Consulta depende de registro de solicitud",
+      "impact": "Alto",
+      "owner": "Desarrollo",
+      "response": "Entregar REQ-01 antes de REQ-02.",
+      "status": "Abierto"
+    }
+  ]
+}
